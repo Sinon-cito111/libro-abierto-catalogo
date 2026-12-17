@@ -112,3 +112,19 @@ La búsqueda binaria crece con `log₂ n`, mientras que la lineal crece con `n`.
 Se aplicó `buscarPorIsbn` a `src/muestra.js` en su orden original. Resultado: **3 de 8** ISBN encontrados. Los 3 que encontró cayeron por casualidad en un punto medio del recorrido; los otros 5 existen en el catálogo, pero la búsqueda dice que no están.
 
 La binaria supone que a la izquierda de `medio` están los ISBN menores y a la derecha los mayores. Sin orden, esa suposición no se cumple y la búsqueda descarta la mitad donde estaba el libro. El resultado es una respuesta falsa sin ningún aviso, no un error de ejecución.
+
+## Tabla de decisión por tipo de consulta
+
+El catálogo (`src/catalogo.js`) guarda dos arreglos: el original, en el orden de generación, y una copia ordenada por ISBN. Cada consulta usa el arreglo que le conviene.
+
+| Tipo de consulta | ¿Datos ordenados por ese campo? | Algoritmo elegido | Complejidad |
+| :--- | :---: | :--- | :--- |
+| ISBN (un libro) | Sí (copia por ISBN) | Búsqueda binaria | O(log n) |
+| ISBN con copias (todas) | Sí (copia por ISBN) | Primera posición con binaria, luego recorrido a la derecha | O(log n + k), donde k es el número de copias |
+| Título | No | Búsqueda lineal (devuelve el primero) | O(n) en el peor caso |
+| Autor | No | Búsqueda lineal (recorre todo) | O(n) |
+| Palabra en el título | No | Búsqueda lineal sobre las palabras de cada título | O(n), con un número fijo de palabras por título |
+
+Por qué no se ordena el catálogo por título o por autor: ordenarlo costaría O(n log n) una vez, y eso permitiría búsqueda binaria solo para ese campo. Como el lector de códigos de barras consulta por ISBN, el ISBN es el único campo que justifica mantener una copia ordenada. Título, autor y palabra se resuelven con búsqueda lineal porque son consultas poco frecuentes frente al préstamo.
+
+Nota sobre el reporte: en autor y palabra, la columna de comparaciones cuenta los libros revisados. Esas búsquedas siempre recorren los `n` libros, así que el número es `n` aunque haya coincidencias.

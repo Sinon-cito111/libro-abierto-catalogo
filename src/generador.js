@@ -61,7 +61,7 @@ function generarIsbnUnico(usados) {
         usados.add(isbn)
         return isbn;
 }
-function generarCatalogo(n) {
+function generarCatalogo(n, opciones = {}) {
     const catalogo = []
     const isbnsUsados = new Set();
     for (let i = 0; i < n; i++){
@@ -78,6 +78,11 @@ function generarCatalogo(n) {
         anio,
         prestamos
     });
+    }
+    const copias = opciones.copias || 0;
+    for (let k = 0; k < copias; k++) {
+        const original = catalogo[enteroAleatorio(0, catalogo.length - 1)];
+        catalogo.push({ ...original });
     }
     return catalogo;
 }
