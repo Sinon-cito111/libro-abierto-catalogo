@@ -65,3 +65,50 @@ Catálogo de prueba: los 8 libros de `src/muestra.js`, en su orden original. El 
 Al coincidir en `i = 3`, la función devuelve de inmediato `{ libro: Delirio, comparaciones: 4 }`. Los libros de los índices 4 a 7 (`Rosario Tijeras`, `Los ejércitos`, `La casa de las dos palmas` y `Satanás`) nunca se revisan.
 
 **Lectura de la traza:** la búsqueda hizo 4 comparaciones, que es la posición del libro (índice `3` → posición `4`). Como `Delirio` no está en el centro exacto de la muestra (el centro sería el índice `4`), no aplica la fórmula del caso medio `n/2 + 1`, que para `n = 8` daría 5. El número de comparaciones depende de la posición real del libro, no solo de `n`.
+
+## Búsqueda por ISBN con búsqueda binaria
+
+El lector de códigos de barras lee el ISBN y cada préstamo necesita encontrar el libro al instante. Por eso el catálogo se ordena **una sola vez** por ISBN y después se busca con búsqueda binaria.
+
+* **Ordenamiento:** `ordenarPorIsbn` hace una copia con `[...libros].sort((a, b) => a.isbn.localeCompare(b.isbn))`. El arreglo original no cambia.
+* **Verificación:** `buscarPorIsbn` (iterativa) y `buscarPorIsbnRecursivo` (recursiva) devuelven el mismo libro y el mismo número de comparaciones para todos los ISBN de la muestra, para un catálogo de 1.000 libros y para ISBN inexistentes.
+
+### Traza sobre la muestra ordenada
+
+Orden de la muestra por ISBN: `0 Rosario Tijeras`, `1 El olvido que seremos`, `2 La casa de las dos palmas`, `3 Cien años de soledad`, `4 Delirio`, `5 Satanás`, `6 La vorágine`, `7 Los ejércitos`.
+
+**Buscar `9789587047462` (existe, Delirio):**
+
+| Paso | `inicio` | `fin` | `medio` | `isbn[medio]` | Relación con el buscado | Acción |
+| :---: | :---: | :---: | :---: | :--- | :---: | :--- |
+| 1 | 0 | 7 | 3 | `9789584295125` | `<` | `inicio = 4` |
+| 2 | 4 | 7 | 5 | `9789587434477` | `>` | `fin = 4` |
+| 3 | 4 | 4 | 4 | `9789587047462` | `=` | encontrado |
+
+Resultado: `{ libro: Delirio, comparaciones: 3 }`.
+
+**Buscar `9789586000000` (no existe):**
+
+| Paso | `inicio` | `fin` | `medio` | `isbn[medio]` | Relación con el buscado | Acción |
+| :---: | :---: | :---: | :---: | :--- | :---: | :--- |
+| 1 | 0 | 7 | 3 | `9789584295125` | `<` | `inicio = 4` |
+| 2 | 4 | 7 | 5 | `9789587434477` | `>` | `fin = 4` |
+| 3 | 4 | 4 | 4 | `9789587047462` | `>` | `fin = 3` |
+
+Al terminar el paso 3, `inicio (4) > fin (3)`, así que el ciclo se detiene. Resultado: `{ libro: null, comparaciones: 3 }`. Son 3 comparaciones porque cada paso compara una vez; la condición de salida no cuenta como comparación.
+
+### Lineal contra binaria
+
+| `n` | Lineal (peor caso) | Binaria, máximo observado (2.000 búsquedas) | Binaria, máximo teórico `⌊log₂ n⌋ + 1` |
+| ---: | ---: | ---: | ---: |
+| 1.000 | 1.000 | 10 | 10 |
+| 10.000 | 10.000 | 14 | 14 |
+| 1.000.000 | 1.000.000 | 20 | 20 |
+
+La búsqueda binaria crece con `log₂ n`, mientras que la lineal crece con `n`. Con un millón de libros, la lineal puede hacer hasta un millón de comparaciones y la binaria, como máximo, 20.
+
+### Binaria sobre un catálogo sin ordenar
+
+Se aplicó `buscarPorIsbn` a `src/muestra.js` en su orden original. Resultado: **3 de 8** ISBN encontrados. Los 3 que encontró cayeron por casualidad en un punto medio del recorrido; los otros 5 existen en el catálogo, pero la búsqueda dice que no están.
+
+La binaria supone que a la izquierda de `medio` están los ISBN menores y a la derecha los mayores. Sin orden, esa suposición no se cumple y la búsqueda descarta la mitad donde estaba el libro. El resultado es una respuesta falsa sin ningún aviso, no un error de ejecución.

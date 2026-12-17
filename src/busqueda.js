@@ -41,4 +41,51 @@ function buscarPorPalabra(libros, palabra) {
     return resultados;
 }
 
-module.exports = {buscarPorTitulo, buscarPorAutor, buscarPorPalabra};
+function ordenarPorIsbn(libros) {
+    return [...libros].sort((a, b) => a.isbn.localeCompare(b.isbn));
+}
+
+function buscarPorIsbn(librosOrdenados, isbn) {
+    let inicio = 0;
+    let fin = librosOrdenados.length - 1;
+    let comparaciones = 0;
+
+    while (inicio <= fin) {
+        const medio = Math.floor((inicio + fin) / 2);
+        comparaciones++;
+        const cmp = librosOrdenados[medio].isbn.localeCompare(isbn);
+        if (cmp === 0) {
+            return { libro: librosOrdenados[medio], comparaciones };
+        }
+        if (cmp < 0) {
+            inicio = medio + 1;
+        } else {
+            fin = medio - 1;
+        }
+    }
+    return { libro: null, comparaciones };
+}
+
+function buscarPorIsbnRecursivo(librosOrdenados, isbn, inicio, fin) {
+    if (inicio > fin) {
+        return { libro: null, comparaciones: 0 };
+    }
+    const medio = Math.floor((inicio + fin) / 2);
+    const cmp = librosOrdenados[medio].isbn.localeCompare(isbn);
+    if (cmp === 0) {
+        return { libro: librosOrdenados[medio], comparaciones: 1 };
+    }
+    const sub = cmp < 0
+        ? buscarPorIsbnRecursivo(librosOrdenados, isbn, medio + 1, fin)
+        : buscarPorIsbnRecursivo(librosOrdenados, isbn, inicio, medio - 1);
+    return { libro: sub.libro, comparaciones: 1 + sub.comparaciones };
+}
+
+module.exports = {
+    buscarPorTitulo,
+    buscarPorAutor,
+    buscarPorPalabra,
+    ordenarPorIsbn,
+    buscarPorIsbn,
+    buscarPorIsbnRecursivo,
+};
